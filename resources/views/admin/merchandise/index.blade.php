@@ -53,9 +53,6 @@
     background: #1f2937 !important;
 }
 
-
-/* HEADER TABEL */
-
 #merchandiseTable thead th {
     background-color: #263449 !important;
     color: #60a5fa !important;
@@ -66,8 +63,7 @@
     white-space: nowrap;
 }
 
-
-/* WARNA SETIAP KOLOM */
+/* WARNA HEADER */
 
 #merchandiseTable thead th:nth-child(1) {
     color: #22d3ee !important;
@@ -108,14 +104,12 @@
     font-size: 14px;
 }
 
-
 /* NOMOR */
 
 #merchandiseTable tbody td:nth-child(1) {
     color: #22d3ee !important;
     font-weight: 600;
 }
-
 
 /* NAMA BARANG */
 
@@ -124,13 +118,11 @@
     font-weight: 600;
 }
 
-
 /* EVENT */
 
 #merchandiseTable tbody td:nth-child(4) {
     color: #fcd34d !important;
 }
-
 
 /* HARGA */
 
@@ -139,7 +131,6 @@
     font-weight: 600;
 }
 
-
 /* STOK */
 
 #merchandiseTable tbody td:nth-child(6) {
@@ -147,8 +138,7 @@
     font-weight: 600;
 }
 
-
-/* HOVER TABEL */
+/* HOVER */
 
 #merchandiseTable tbody tr:hover td {
     background-color: #29384d !important;
@@ -166,6 +156,7 @@
     object-fit: cover;
     border-radius: 8px;
     border: 1px solid #475569;
+    background: #111827;
 }
 
 
@@ -183,9 +174,6 @@
     color: #e5e7eb !important;
     font-weight: 500;
 }
-
-
-/* INPUT PENCARIAN DAN JUMLAH DATA */
 
 .dataTables_wrapper .form-control,
 .dataTables_wrapper .form-select {
@@ -230,9 +218,6 @@
     background: #111827 !important;
     color: #6b7280 !important;
 }
-
-
-/* SORTING */
 
 #merchandiseTable thead .dt-column-order {
     opacity: 0.8;
@@ -293,17 +278,13 @@
 
 @section('content')
 
-
 {{-- =================================
      STATISTIK MERCHANDISE
 ================================= --}}
 
 <div class="row g-3 mb-4">
 
-    {{-- TOTAL MERCHANDISE --}}
-
     <div class="col-md-4">
-
         <div class="stat-card">
 
             <span>
@@ -316,14 +297,10 @@
             <small>Jumlah jenis barang</small>
 
         </div>
-
     </div>
 
 
-    {{-- TOTAL STOK --}}
-
     <div class="col-md-4">
-
         <div class="stat-card">
 
             <span>
@@ -338,14 +315,10 @@
             <small>Jumlah seluruh stok barang</small>
 
         </div>
-
     </div>
 
 
-    {{-- TOTAL EVENT --}}
-
     <div class="col-md-4">
-
         <div class="stat-card">
 
             <span>
@@ -360,11 +333,9 @@
             <small>Event terkait merchandise</small>
 
         </div>
-
     </div>
 
 </div>
-
 
 
 {{-- =================================
@@ -373,13 +344,11 @@
 
 <div class="content-card">
 
-
     {{-- HEADER DAFTAR MERCHANDISE --}}
 
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
 
         <div>
-
             <h5 class="mb-1">
                 Daftar Merchandise
             </h5>
@@ -387,14 +356,10 @@
             <small class="text-muted">
                 Kelola seluruh data merchandise event
             </small>
-
         </div>
 
 
-        {{-- TOMBOL CETAK DAN TAMBAH --}}
-
         <div class="d-flex gap-2 flex-wrap">
-
 
             {{-- CETAK PDF --}}
 
@@ -403,7 +368,6 @@
                class="btn btn-cetak-pdf">
 
                 <i class="bi bi-file-earmark-pdf me-1"></i>
-
                 Cetak PDF
 
             </a>
@@ -415,7 +379,6 @@
                class="btn btn-primary">
 
                 <i class="bi bi-plus-circle me-1"></i>
-
                 Tambah Merchandise
 
             </a>
@@ -425,10 +388,7 @@
     </div>
 
 
-
-    {{-- =================================
-         NOTIFIKASI SUCCESS
-    ================================= --}}
+    {{-- NOTIFIKASI SUCCESS --}}
 
     @if(session('success'))
 
@@ -446,51 +406,31 @@
     @endif
 
 
-
-    {{-- =================================
-         TABEL DATA MERCHANDISE
-    ================================= --}}
+    {{-- TABEL DATA MERCHANDISE --}}
 
     <div class="table-responsive">
 
         <table id="merchandiseTable"
                class="table table-bordered table-hover w-100">
 
-
-            {{-- HEADER TABEL --}}
-
             <thead>
-
                 <tr>
-
                     <th>No</th>
-
                     <th>Gambar</th>
-
                     <th>Nama Barang</th>
-
                     <th>Event Terkait</th>
-
                     <th>Harga</th>
-
                     <th>Stok</th>
-
                     <th>Aksi</th>
-
                 </tr>
-
             </thead>
 
-
-
-            {{-- ISI TABEL --}}
 
             <tbody>
 
                 @foreach($merchandises as $item)
 
                     <tr>
-
 
                         {{-- NOMOR --}}
 
@@ -499,19 +439,19 @@
                         </td>
 
 
-
-                        {{-- GAMBAR --}}
+                        {{-- GAMBAR MERCHANDISE --}}
 
                         <td>
 
                             <img
-                                src="{{ asset('storage/' . $item->gambar) }}"
+                                src="{{ asset('storage/' . ltrim($item->gambar, '/')) }}"
                                 class="merch-image"
                                 alt="{{ $item->nama_barang }}"
+                                loading="lazy"
+                                onerror="this.onerror=null; this.alt='Gambar tidak tersedia';"
                             >
 
                         </td>
-
 
 
                         {{-- NAMA BARANG --}}
@@ -521,13 +461,11 @@
                         </td>
 
 
-
                         {{-- EVENT TERKAIT --}}
 
                         <td>
                             {{ $item->event_terkait }}
                         </td>
-
 
 
                         {{-- HARGA --}}
@@ -537,7 +475,6 @@
                         </td>
 
 
-
                         {{-- STOK --}}
 
                         <td>
@@ -545,13 +482,11 @@
                         </td>
 
 
-
                         {{-- AKSI --}}
 
                         <td>
 
                             <div class="d-flex gap-1">
-
 
                                 {{-- DETAIL --}}
 
@@ -562,7 +497,6 @@
                                     <i class="bi bi-eye"></i>
 
                                 </a>
-
 
 
                                 {{-- EDIT --}}
@@ -576,7 +510,6 @@
                                 </a>
 
 
-
                                 {{-- HAPUS --}}
 
                                 <form action="{{ route('admin.merchandise.destroy', $item->id) }}"
@@ -584,7 +517,6 @@
                                       onsubmit="return confirm('Yakin ingin menghapus merchandise ini?')">
 
                                     @csrf
-
                                     @method('DELETE')
 
                                     <button type="submit"
@@ -601,7 +533,6 @@
 
                         </td>
 
-
                     </tr>
 
                 @endforeach
@@ -614,9 +545,7 @@
 
 </div>
 
-
 @endsection
-
 
 
 {{-- =================================
@@ -633,43 +562,43 @@
 
 <script>
 
-    $(document).ready(function () {
+$(document).ready(function () {
 
-        $('#merchandiseTable').DataTable({
+    $('#merchandiseTable').DataTable({
 
-            pageLength: 5,
+        pageLength: 5,
 
-            lengthMenu: [5, 10, 25, 50],
+        lengthMenu: [5, 10, 25, 50],
 
-            language: {
+        language: {
 
-                search: "Cari:",
+            search: "Cari:",
 
-                lengthMenu: "Tampilkan _MENU_ data",
+            lengthMenu: "Tampilkan _MENU_ data",
 
-                info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ data",
+            info: "Menampilkan _START_ sampai _END_ dari _TOTAL_ data",
 
-                infoEmpty: "Tidak ada data",
+            infoEmpty: "Tidak ada data",
 
-                zeroRecords: "Data tidak ditemukan",
+            zeroRecords: "Data tidak ditemukan",
 
-                paginate: {
+            paginate: {
 
-                    first: "Pertama",
+                first: "Pertama",
 
-                    last: "Terakhir",
+                last: "Terakhir",
 
-                    next: "Berikutnya",
+                next: "Berikutnya",
 
-                    previous: "Sebelumnya"
-
-                }
+                previous: "Sebelumnya"
 
             }
 
-        });
+        }
 
     });
+
+});
 
 </script>
 
