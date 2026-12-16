@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Merchandise;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Pesanan extends Model
 {
+    protected $table = 'pesanans';
+
     protected $fillable = [
         'nama_pemesan',
         'email',
@@ -17,8 +19,9 @@ class Pesanan extends Model
         'status',
     ];
 
-    public function merchandise()
+    // Relasi pesanan dengan merchandise
+    public function merchandise(): BelongsTo
     {
-        return $this->belongsTo(Merchandise::class);
+        return $this->belongsTo(Merchandise::class, 'merchandise_id');
     }
 }

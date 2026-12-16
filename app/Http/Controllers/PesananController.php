@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
 use App\Models\Pesanan;
 use App\Models\Merchandise;
-use Illuminate\Http\Request;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class PesananController extends Controller
 {
@@ -27,13 +28,17 @@ class PesananController extends Controller
             'email.email' => 'Format email tidak valid.',
             'no_hp.required' => 'Nomor WhatsApp wajib diisi.',
             'merchandise_id.required' => 'Silakan pilih merchandise.',
+            'merchandise_id.exists' => 'Merchandise yang dipilih tidak tersedia.',
             'jumlah.required' => 'Jumlah pesanan wajib diisi.',
+            'jumlah.integer' => 'Jumlah pesanan harus berupa angka bulat.',
             'jumlah.min' => 'Jumlah pesanan minimal 1.',
         ]);
 
         $merchandise = Merchandise::findOrFail(
             $validated['merchandise_id']
         );
+
+        // CEK KETERSEDIAAN STOK
 
         if ($validated['jumlah'] > $merchandise->stok) {
             return back()
@@ -43,11 +48,15 @@ class PesananController extends Controller
                 ]);
         }
 
+        // SIMPAN PESANAN
+
         Pesanan::create($validated);
 
-        return redirect()->route('pesan')
+        return redirect()
+            ->route('pesan')
             ->with('success', 'Pesanan berhasil dikirim! Silakan tunggu konfirmasi.');
     }
+
 
     // =====================================
     // MENAMPILKAN DAFTAR PESANAN ADMIN
@@ -62,6 +71,7 @@ class PesananController extends Controller
         return view('admin.pesanan.index', compact('pesanans'));
     }
 
+
     // =====================================
     // MEMPERBARUI STATUS PESANAN
     // =====================================
@@ -70,6 +80,9 @@ class PesananController extends Controller
     {
         $validated = $request->validate([
             'status' => 'required|in:Menunggu Konfirmasi,Diproses,Selesai,Dibatalkan',
+        ], [
+            'status.required' => 'Status pesanan wajib dipilih.',
+            'status.in' => 'Status pesanan tidak valid.',
         ]);
 
         $pesanan = Pesanan::findOrFail($id);
@@ -78,9 +91,11 @@ class PesananController extends Controller
             'status' => $validated['status'],
         ]);
 
-        return redirect()->route('admin.pesanan.index')
+        return redirect()
+            ->route('admin.pesanan.index')
             ->with('success', 'Status pesanan berhasil diperbarui!');
     }
+
 
     // =====================================
     // MENGHAPUS PESANAN
@@ -92,7 +107,120 @@ class PesananController extends Controller
 
         $pesanan->delete();
 
-        return redirect()->route('admin.pesanan.index')
+        return redirect()
+            ->route('admin.pesanan.index')
             ->with('success', 'Pesanan berhasil dihapus!');
+    }
+
+
+    // =====================================
+    // CETAK LAPORAN PESANAN PDF
+    // =====================================
+
+    public function cetakPdf(Request $request)
+    {
+        // VALIDASI FILTER TANGGAL
+
+        $validated = $request->validate([
+            'tanggal_awal' => 'nullable|date',
+            'tanggal_akhir' => 'nullable|date|after_or_equal:tanggal_awal',
+        ], [
+            'tanggal_awal.date' => 'Format tanggal awal tidak valid.',
+            'tanggal_akhir.date' => 'Format tanggal akhir tidak valid.',
+            'tanggal_akhir.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
+        ]);
+
+
+        // MENGAMBIL DATA PESANAN
+
+        $query = Pesanan::with('merchandise');
+
+
+        // FILTER TANGGAL AWAL
+
+        if (!empty($validated['tanggal_awal'])) {
+
+            $query->whereDate(
+                'created_at',
+                '>=',
+                $validated['tanggal_awal']
+            );
+
+        }
+
+
+        // FILTER TANGGAL AKHIR
+
+        if (!empty($validated['tanggal_akhir'])) {
+
+            $query->whereDate(
+                'created_at',
+                '<=',
+                $validated['tanggal_akhir']
+            );
+
+        }
+
+
+        // URUTKAN DATA PESANAN
+
+        $pesanan = $query
+            ->latest()
+            ->get();
+
+
+        // =====================================
+        // MENGHITUNG TOTAL PESANAN
+        // =====================================
+
+        $totalPesanan = $pesanan->count();
+
+
+        // =====================================
+        // MENGHITUNG TOTAL ITEM
+        // =====================================
+
+        $totalItem = $pesanan->sum('jumlah');
+
+
+        // =====================================
+        // MENGHITUNG TOTAL NILAI PESANAN
+        // =====================================
+
+        $totalNilaiPesanan = $pesanan->sum(function ($item) {
+
+            $harga = $item->merchandise->harga ?? 0;
+
+            return $harga * $item->jumlah;
+
+        });
+
+
+        // =====================================
+        // MEMBUAT DOKUMEN PDF
+        // =====================================
+
+        $pdf = Pdf::loadView(
+            'admin.pesanan.pdf',
+            compact(
+                'pesanan',
+                'totalPesanan',
+                'totalItem',
+                'totalNilaiPesanan'
+            )
+        );
+
+
+        // FORMAT KERTAS A4 LANDSCAPE
+
+        $pdf->setPaper('a4', 'landscape');
+
+
+        // TAMPILKAN PDF DI BROWSER
+        // TIDAK LANGSUNG DOWNLOAD
+
+        return $pdf->stream(
+            'Laporan-Pesanan-Maternal-Disaster.pdf'
+        );
     }
 }

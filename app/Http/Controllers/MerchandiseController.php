@@ -5,10 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Merchandise;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class MerchandiseController extends Controller
 {
-    // Menampilkan seluruh data merchandise
+    // ==========================================
+    // MENAMPILKAN SELURUH DATA MERCHANDISE
+    // ==========================================
+
     public function index()
     {
         $merchandises = Merchandise::latest()->get();
@@ -16,13 +20,21 @@ class MerchandiseController extends Controller
         return view('admin.merchandise.index', compact('merchandises'));
     }
 
-    // Menampilkan form tambah merchandise
+
+    // ==========================================
+    // FORM TAMBAH MERCHANDISE
+    // ==========================================
+
     public function create()
     {
         return view('admin.merchandise.create');
     }
 
-    // Menyimpan merchandise baru
+
+    // ==========================================
+    // MENYIMPAN MERCHANDISE
+    // ==========================================
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -33,11 +45,9 @@ class MerchandiseController extends Controller
             'stok' => 'required|integer|min:0',
         ]);
 
-        // Upload gambar
         $validated['gambar'] = $request->file('gambar')
             ->store('merchandises', 'public');
 
-        // Simpan data
         Merchandise::create($validated);
 
         return redirect()
@@ -45,7 +55,11 @@ class MerchandiseController extends Controller
             ->with('success', 'Data merchandise berhasil ditambahkan!');
     }
 
-    // Menampilkan detail merchandise
+
+    // ==========================================
+    // DETAIL MERCHANDISE
+    // ==========================================
+
     public function show(string $id)
     {
         $merchandise = Merchandise::findOrFail($id);
@@ -53,7 +67,11 @@ class MerchandiseController extends Controller
         return view('merchandise.show', compact('merchandise'));
     }
 
-    // Menampilkan form edit merchandise
+
+    // ==========================================
+    // FORM EDIT MERCHANDISE
+    // ==========================================
+
     public function edit(string $id)
     {
         $merchandise = Merchandise::findOrFail($id);
@@ -61,7 +79,11 @@ class MerchandiseController extends Controller
         return view('admin.merchandise.edit', compact('merchandise'));
     }
 
-    // Memperbarui data merchandise
+
+    // ==========================================
+    // UPDATE MERCHANDISE
+    // ==========================================
+
     public function update(Request $request, string $id)
     {
         $merchandise = Merchandise::findOrFail($id);
@@ -74,7 +96,6 @@ class MerchandiseController extends Controller
             'stok' => 'required|integer|min:0',
         ]);
 
-        // Jika ada gambar baru, hapus gambar lama
         if ($request->hasFile('gambar')) {
 
             if ($merchandise->gambar) {
@@ -85,7 +106,6 @@ class MerchandiseController extends Controller
                 ->store('merchandises', 'public');
         }
 
-        // Update data
         $merchandise->update($validated);
 
         return redirect()
@@ -93,21 +113,88 @@ class MerchandiseController extends Controller
             ->with('success', 'Data merchandise berhasil diperbarui!');
     }
 
-    // Menghapus data merchandise
+
+    // ==========================================
+    // HAPUS MERCHANDISE
+    // ==========================================
+
     public function destroy(string $id)
     {
         $merchandise = Merchandise::findOrFail($id);
 
-        // Hapus file gambar
         if ($merchandise->gambar) {
             Storage::disk('public')->delete($merchandise->gambar);
         }
 
-        // Hapus data
         $merchandise->delete();
 
         return redirect()
             ->route('admin.merchandise.index')
             ->with('success', 'Data merchandise berhasil dihapus!');
+    }
+
+
+    // ==========================================
+    // CETAK LAPORAN MERCHANDISE PDF
+    // ==========================================
+
+    public function cetakPdf()
+    {
+        // Mengambil seluruh merchandise
+        $merchandises = Merchandise::orderBy('id', 'asc')->get();
+
+        // Mengubah gambar menjadi Base64
+        // supaya bisa dibaca oleh DomPDF
+
+        foreach ($merchandises as $item) {
+
+            $item->gambar_base64 = null;
+
+            if (
+                $item->gambar &&
+                Storage::disk('public')->exists($item->gambar)
+            ) {
+
+                $imageContent = Storage::disk('public')
+                    ->get($item->gambar);
+
+                $mime = Storage::disk('public')
+                    ->mimeType($item->gambar);
+
+                $item->gambar_base64 =
+                    'data:' . $mime . ';base64,' .
+                    base64_encode($imageContent);
+            }
+        }
+
+        // Menghitung total merchandise
+        $totalMerchandise = $merchandises->count();
+
+        // Menghitung seluruh stok
+        $totalStok = $merchandises->sum('stok');
+
+        // Menghitung jumlah event unik
+        $totalEvent = $merchandises
+            ->pluck('event_terkait')
+            ->filter()
+            ->unique()
+            ->count();
+
+        // Membuat dokumen PDF
+        $pdf = Pdf::loadView(
+            'admin.merchandise.pdf',
+            compact(
+                'merchandises',
+                'totalMerchandise',
+                'totalStok',
+                'totalEvent'
+            )
+        );
+
+        // Ukuran A4 Landscape
+        $pdf->setPaper('a4', 'landscape');
+
+        // Menampilkan PDF di browser
+        return $pdf->stream('Laporan-Data-Merchandise.pdf');
     }
 }
